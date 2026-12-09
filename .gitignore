@@ -17,3 +17,7 @@ default/cuzebox*
 *.pack.properties.tmp
 /vgm/*
 !/vgm/SPIROU5.VGM
+
+/default/.player-build-config*
+
+/default/*.pack.properties*
