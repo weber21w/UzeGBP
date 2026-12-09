@@ -21,3 +21,7 @@ default/cuzebox*
 /default/.player-build-config*
 
 /default/*.pack.properties*
+
+/default/player_keyboard_test
+
+__pycache__/

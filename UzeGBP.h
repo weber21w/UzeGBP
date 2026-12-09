@@ -197,7 +197,6 @@ static inline u8 ch3_wave_locked(){//wave RAM is locked while CH3 is enabled and
 
 static inline void recalc_channel_weights();
 
-static void InputDeviceHandler();
 static void UpdateCursor(u8 ylimit);
 static void PlayerInterface();
 
