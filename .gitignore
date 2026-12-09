@@ -12,3 +12,8 @@ default/*.VGM
 default/*.vgm
 default/*.zip
 default/cuzebox*
+
+*.pack.properties
+*.pack.properties.tmp
+/vgm/*
+!/vgm/SPIROU5.VGM

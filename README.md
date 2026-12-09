@@ -32,10 +32,11 @@ The Makefile uses the kernel at `../../../kernel` and `gconvert`/`packrom` under
 
 ## Usage
 
-1. Copy **`.VGM`** files to SD. (VGZ is **not** supported yet.)
-2. Boot Uzebox, open the file selector, pick a track.
-3. Playback reads from **SPI RAM**; the loader/prefetcher fills it from SD.  
-   Controls: pause/play/FF, volume, skin. Timer shows **MM:SS:ff**.
+Copy only **`UZEGBP.UZE`** to the SD-card root and launch it. The bundled track starts automatically. No separate runtime music or data file is required.
+
+`vgm/SPIROU5.VGM` is the default build input, embedded through packrom's `dependency=` support. Override it with `make -C default BUNDLED_VGM=/path/to/song.vgm`.
+
+The file browser can select additional optional uncompressed VGM files. Controls include pause/play/FF, volume and skin; the timer shows **MM:SS:ff**.
 
 ## Technical Notes
 
@@ -68,3 +69,7 @@ The Makefile uses the kernel at `../../../kernel` and `gconvert`/`packrom` under
 This repository is licensed under **GPL-3.0**.  
 If you copy code from third-party repositories, also comply with their licenses.
 
+
+## Shared metadata and title display
+
+The identical headers in [`player_common/`](player_common/README.md) are shared with UzePSG, UzeVBP, UzeGBP, UzeWSP and UzePOKEY. VGM files use the same bounds-checked GD3 reader; metadata-free files fall back to their selected filename. Titles use an 18-column field, a 120-frame initial hold, one step per eight frames, and a three-space wrap gap. The common code allocates no persistent text buffer; each player retains its own storage and audio path.

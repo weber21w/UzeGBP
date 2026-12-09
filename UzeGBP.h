@@ -224,3 +224,5 @@ static u8 SpiRamPrintString(u8 x, u8 y, u32 pos, u8 invert, u8 fill);
 static void SpiRamCopyStringNoBuffer(u32 dst, u32 src, u8 max);
 
 static void SilenceBuffer();
+static void UpdateCurrentTitleFromLoadedVGM(void);
+#define SONG_TITLE_VISIBLE_CHARS PLAYER_TITLE_COLUMNS

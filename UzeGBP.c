@@ -1,4 +1,12 @@
 #include "UzeGBP.h"
+#include "player_common/vgm_metadata.h"
+#include "player_common/title_scroll.h"
+
+static u8 song_title_len, song_title_scroll, song_title_hold, song_title_tick;
+static u8 TitleReadByte(u32 address){
+    return SpiRamReadU8((u8)(address >> 16), (u16)address);
+}
+
 
 static void SilenceBuffer(){
 	for(u16 i=0; i<262*2; i++)
@@ -868,6 +876,12 @@ static FRESULT load_vgm(u8 reload){
 	if(fr)
 		return fr;
 
+	u32 file_offset = strcmp_P((char *)as8, PSTR("/UZEGBP.UZE")) == 0 ? 61952UL : 0;
+    if(fs.fsize <= file_offset || fs.fsize - file_offset > detected_ram - VGM_BASE_ADDR - 512UL)
+        return FR_DISK_ERR;
+    fr = pf_lseek(file_offset);
+    if(fr) return fr;
+
 	while(rcv_spi() != 0xFF);
 	SD_DESELECT();
 
@@ -989,8 +1003,12 @@ static inline void update_dmg(){
 	if(!(play_state & PS_DRAWN)){
 		ClearVram();
 		DrawMap(5,0,buttons_map);
+        PrintSongTitle(CONT_BAR_X/8, CONT_BAR_Y/8+2, SONG_TITLE_VISIBLE_CHARS);
 		play_state |= PS_DRAWN;
-	}
+    }else if(PlayerTitleAdvance(song_title_len, SONG_TITLE_VISIBLE_CHARS,
+            &song_title_scroll, &song_title_hold, &song_title_tick)){
+        PrintSongTitle(CONT_BAR_X/8, CONT_BAR_Y/8+2, SONG_TITLE_VISIBLE_CHARS);
+    }
 
 	//Pause or not playing? Silence next half then HUD
 	if((play_state & PS_PAUSE) || !(play_state & PS_PLAYING)){
@@ -1581,7 +1599,31 @@ static void PlayerInterface(){
 }
 
 
-static void PrintSongTitle(u8 x, u8 y, u8 len){ (void)x; (void)y; (void)len; }
+static void UpdateCurrentTitleFromLoadedVGM(void){
+    char *title = (char *)(void *)accum_span;
+    u32 base = detected_ram - 128UL;
+    vgm_disown_seq();
+    if(!VgmGd3ReadField(TitleReadByte, VGM_BASE_ADDR, vgm_size,
+                       VGM_GD3_TRACK_EN, title, PLAYER_TITLE_BYTES)){
+        SpiRamReadInto(0, 0, (u8 *)title, 32);
+        title[31] = 0;
+    }
+    song_title_len = (u8)strlen(title);
+    SpiRamWriteFrom((u8)(base >> 16), (u16)base,
+                    (u8 *)title, (u16)song_title_len + 1U);
+    song_title_scroll = song_title_tick = 0;
+    song_title_hold = PLAYER_TITLE_HOLD;
+}
+
+static void PrintSongTitle(u8 x, u8 y, u8 len){
+    u32 base = detected_ram - 128UL;
+    vgm_disown_seq();
+    for(u8 i = 0; i < len; i++){
+        u8 index = PlayerTitleIndex(song_title_len, song_title_scroll, i, len);
+        if(index == PLAYER_TITLE_BLANK) SetTile(x + i, y, 0);
+        else UMPrintChar(x + i, y, (char)TitleReadByte(base + index));
+    }
+}
 
 
 static void FileSelectWindow(){
@@ -1720,6 +1762,7 @@ static void FileSelectWindow(){
 						}else{
 							FRESULT fr = load_vgm(0);
 							if(fr == FR_OK && start_vgm(1) == 0){
+                                UpdateCurrentTitleFromLoadedVGM();
 								ff_mul = 1;
 								play_state = PS_LOADED | PS_PLAYING;
 							}else{
@@ -1744,9 +1787,9 @@ static void FileSelectWindow(){
 		}
 	}
 FILE_SELECT_END:
-	SpiRamCopyStringNoBuffer((u32)(detected_ram-64), 0, 64);
+	/* Cancelling the browser preserves the current title. */
 	play_state &= ~PS_DRAWN;
-	PrintSongTitle((CONT_BAR_X/8),(CONT_BAR_Y/8)+2,20);
+	PrintSongTitle((CONT_BAR_X/8),(CONT_BAR_Y/8)+2,SONG_TITLE_VISIBLE_CHARS);
 	if(sprites[0].y > 20)
 		sprites[0].y = 18;
 	WaitVsync(1);
@@ -1833,8 +1876,12 @@ int main(){
 	memset(&ch4, 0, sizeof(ch4));
 	ch4.lfsr = 0x7FFF;
 
-	SpiRamWriteStringEntryFlash(0, PSTR("Select File ^"));
 	NextDir(NULL);
+    SpiRamWriteStringEntryFlash(0, PSTR("/UZEGBP.UZE"));
+    if(load_vgm(0) == FR_OK && start_vgm(1) == 0){
+        UpdateCurrentTitleFromLoadedVGM();
+        play_state = PS_LOADED | PS_PLAYING;
+    }
 	SpiRamPrintString(4,0,(u32)(detected_ram-512),0,4);
 	SetRenderingParameters(33,16);
 
