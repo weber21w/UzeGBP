@@ -1,0 +1,14 @@
+default/*.o
+default/*.elf
+default/*.hex
+default/*.eep
+default/*.lss
+default/*.map
+default/*.uze
+default/dep/
+default/*.bin
+default/*.cfg
+default/*.VGM
+default/*.vgm
+default/*.zip
+default/cuzebox*

@@ -2,8 +2,6 @@
 
 A lightweight **Game Boy (DMG) APU** player for **Uzebox**, capable of streaming **.VGM** from **SPI RAM** while mixing audio in real time. The SD card is used only to **prefetch/fill SPI RAM**, not for direct playback.
 
-See discussion on the [Uzebox forums](https://uzebox.org/forums/viewtopic.php?t=11734)
-
 > **Status:** Working VGM player. **VGZ (gzip) is not yet implemented** (planned).
 
 ---
@@ -24,9 +22,13 @@ See discussion on the [Uzebox forums](https://uzebox.org/forums/viewtopic.php?t=
 
 ## Building
 
-1. Install the Uzebox SDK/toolchain.
-2. Place sources in a new project directory.
-3. Build normally (e.g., `make`) to produce the ROM.
+Use unmodified upstream Uzebox commit `0d8af44` or newer for `NO_CHANNELS` support. Place the source at `uzebox/demos/UzeGBP` and build with the standard AVR toolchain:
+
+```sh
+make -C default
+```
+
+The Makefile uses the kernel at `../../../kernel` and `gconvert`/`packrom` under `../../../bin`. `NO_CHANNELS=1` omits unused stock synth state while retaining the PCM playback buffer; no kernel patches are required.
 
 ## Usage
 
@@ -64,3 +66,5 @@ See discussion on the [Uzebox forums](https://uzebox.org/forums/viewtopic.php?t=
 ## License
 
 This repository is licensed under **GPL-3.0**.  
+If you copy code from third-party repositories, also comply with their licenses.
+
